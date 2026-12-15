@@ -1,0 +1,167 @@
+"""Smoke test inside real Blender (needs network for the mannequin download).
+
+    blender --background --factory-startup --python tests/blender_smoke.py -- <scratch dir>
+
+Copy blender/atelier to <scratch dir>/addon/atelier first. Results go to <scratch dir>/devtest.json.
+"""
+
+import json
+import os
+import sys
+import traceback
+import urllib.request
+
+import bpy
+
+root = sys.argv[sys.argv.index("--") + 1]
+sys.path.insert(0, os.path.join(root, "addon"))
+out = {"log": []}
+
+
+def log(*a):
+    out["log"].append(" ".join(str(x) for x in a))
+
+
+try:
+    import addon_utils
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("atelier", default_set=True)
+    from atelier import item, mannequin, runtime
+
+    prefs = bpy.context.preferences.addons["atelier"].preferences
+    prefs.export_dir = os.path.join(root, "exports")
+    prefs.bridge_port = 34999
+    ctx = bpy.context
+    r = bpy.ops.atelier.new_item("EXEC_DEFAULT", name="Hoodie", kind="LAYERED", layered_type="Jacket", body_type="RTHRO")
+    log("new_item", r)
+    coll = bpy.data.collections["Hoodie"]
+    out["collections"] = {
+        c.name: [o.name for o in c.objects] + ["/" + ch.name for ch in c.children] for c in bpy.data.collections
+    }
+    ref = bpy.data.collections["Atelier Reference: Rthro"]
+    b = mannequin.part_bounds(ref)
+    out["body_extent"] = [
+        [round(min(v[0][i] for v in b.values()), 3) for i in range(3)],
+        [round(max(v[1][i] for v in b.values()), 3) for i in range(3)],
+    ]
+    out["head"] = [list(map(lambda x: round(x, 3), v)) for v in b["Head"]]
+    out["leftfoot_center_x"] = round((b["LeftFoot"][0][0] + b["LeftFoot"][1][0]) / 2, 3)
+    mk = item.marker(coll)
+    out["marker"] = [mk.name, [round(x, 3) for x in mk.location]]
+    inner = item.cage(coll, "inner")
+    outer = item.cage(coll, "outer")
+
+    def bbox(o):
+        pts = [o.matrix_world @ v.co for v in o.data.vertices]
+        return [[round(min(p[i] for p in pts), 3) for i in range(3)], [round(max(p[i] for p in pts), 3) for i in range(3)]]
+
+    out["outer_cage_bbox"] = bbox(outer)
+    out["orphans"] = {
+        "meshes": len([m for m in bpy.data.meshes if m.users == 0]),
+        "materials": [m.name for m in bpy.data.materials],
+        "actions": len(bpy.data.actions),
+        "objects": len(bpy.data.objects),
+    }
+    # fake clothing: a copy of the outer cage pushed out a bit, with UVs
+    me = outer.data.copy()
+    me.name = "jacket_mesh"
+    for v in me.vertices:
+        v.co *= 1.02
+    jacket = bpy.data.objects.new("jacket", me)
+    bpy.context.scene.collection.objects.link(jacket)
+    ctx.view_layer.objects.active = jacket
+    jacket.select_set(True)
+    log("assign", bpy.ops.atelier.assign_mesh())
+    log("check", bpy.ops.atelier.check())
+    out["status_after_check"] = coll.atelier.status
+    from atelier.checks import check_item
+
+    out["issues"] = [str(i) for i in check_item(item.snapshot(ctx, coll))]
+    log("export", bpy.ops.atelier.export())
+    path = coll.atelier.last_export
+    out["export"] = [path, os.path.getsize(path)]
+    # inspect the FBX we wrote vs Roblox's file
+    from io_scene_fbx import parse_fbx
+
+    def fbx_summary(p):
+        elem, ver = parse_fbx.parse(p)
+        gs = {}
+        objs = []
+        for e in elem.elems:
+            if e.id == b"GlobalSettings":
+                for p70 in e.elems:
+                    for prop in p70.elems:
+                        k = prop.props[0].decode() if isinstance(prop.props[0], bytes) else prop.props[0]
+                        if k in (
+                            "UnitScaleFactor",
+                            "OriginalUnitScaleFactor",
+                            "UpAxis",
+                            "UpAxisSign",
+                            "FrontAxis",
+                            "FrontAxisSign",
+                            "CoordAxis",
+                            "CoordAxisSign",
+                        ):
+                            gs[k] = prop.props[-1]
+            if e.id == b"Objects":
+                for o in e.elems:
+                    if o.id == b"Model":
+                        objs.append(o.props[1].split(b"\x00")[0].decode(errors="replace"))
+                    if o.id == b"Geometry" and len(objs) < 50:
+                        for g in o.elems:
+                            if g.id == b"Vertices":
+                                vs = g.props[0]
+                                objs.append(
+                                    (
+                                        "geom",
+                                        o.props[1].split(b"\x00")[0].decode(errors="replace"),
+                                        round(max(abs(x) for x in vs), 3),
+                                    )
+                                )
+        return {"ver": ver, "global": gs, "models": objs[:60]}
+
+    out["our_fbx"] = fbx_summary(path)
+    rb = os.path.join(mannequin.paths.cache_dir("mannequins"), "RthroMannequin_With-Cages.fbx")
+    out["roblox_fbx"] = fbx_summary(rb)
+    # round trip: re-import our FBX and compare world size
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    out["roundtrip"] = {
+        o.name: [
+            [round(x, 3) for x in o.dimensions],
+            [round(x, 3) for x in o.matrix_world.to_scale()],
+            o.parent.name if o.parent else None,
+        ]
+        for o in new
+    }
+    for o in new:
+        bpy.data.objects.remove(o, do_unlink=True)
+    out["orig_dims"] = {o.name: [round(x, 3) for x in o.dimensions] for o in bpy.data.collections["Hoodie"].objects}
+    # rigid item on slender
+    log(
+        "rigid", bpy.ops.atelier.new_item("EXEC_DEFAULT", name="Crown", kind="RIGID", rigid_type="Hat", body_type="RTHRO_SLENDER")
+    )
+    crown = bpy.data.collections["Crown"]
+    out["crown_objs"] = [o.name for o in crown.objects]
+    out["crown_marker"] = [round(x, 3) for x in item.marker(crown).location]
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.4, depth=0.3, location=item.marker(crown).location)
+    log("assign2", bpy.ops.atelier.assign_mesh())
+    log("export2", bpy.ops.atelier.export())
+    out["crown_fbx"] = fbx_summary(crown.atelier.last_export)
+    # second layered item on Rthro reuses the reference
+    log("again", bpy.ops.atelier.new_item("EXEC_DEFAULT", name="Pants", kind="LAYERED", layered_type="Pants", body_type="RTHRO"))
+    out["pants"] = [o.name for o in bpy.data.collections["Pants"].objects]
+    out["ref_counts"] = {c.name: len(c.objects) for c in bpy.data.collections if c.name.startswith("Atelier Reference")}
+    out["pants_marker"] = [round(x, 3) for x in item.marker(bpy.data.collections["Pants"]).location]
+    # bridge
+    bpy.context.scene.atelier.active_item = bpy.data.collections["Hoodie"]
+    log("send", bpy.ops.atelier.send_to_studio())
+    with urllib.request.urlopen("http://127.0.0.1:34999/atelier/v1/jobs?status=pending") as resp:
+        out["bridge_jobs"] = json.loads(resp.read())
+    runtime.stop_bridge()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(root, "atelier_test.blend"))
+except Exception:
+    out["error"] = traceback.format_exc()
+json.dump(out, open(os.path.join(root, "devtest.json"), "w"), indent=1, default=str)

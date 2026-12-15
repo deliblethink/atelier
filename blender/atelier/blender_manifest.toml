@@ -1,0 +1,21 @@
+schema_version = "1.0.0"
+
+id = "atelier"
+version = "0.1.0"
+name = "Atelier"
+tagline = "Set up, export and upload Roblox layered clothing and rigid accessories"
+maintainer = "deliblethink"
+type = "add-on"
+website = "https://github.com/deliblethink/atelier"
+tags = ["Import-Export", "Rigging", "Modeling"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:MIT"]
+
+[permissions]
+network = "Download Roblox reference mannequins, upload to Roblox Open Cloud, and serve a localhost bridge for the Atelier Studio plugin"
+files = "Cache reference files and export FBX files to disk"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", "/.git/"]

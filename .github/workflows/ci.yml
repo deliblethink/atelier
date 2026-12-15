@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  blender-addon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest ruff
+      - run: ruff check blender tests scripts
+      - run: ruff format --check blender tests scripts
+      - run: pytest -q
+      - run: python scripts/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-blender
+          path: dist/atelier-blender-*.zip
+
+  studio-plugin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools (versions match studio/rokit.toml)
+        run: |
+          mkdir -p "$HOME/bin" && cd "$HOME/bin"
+          curl -sSfL -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.4.4/rojo-7.4.4-linux-x86_64.zip
+          curl -sSfL -o stylua.zip https://github.com/JohnnyMorganz/StyLua/releases/download/v2.0.2/stylua-linux-x86_64.zip
+          curl -sSfL -o selene.zip https://github.com/Kampfkarren/selene/releases/download/0.28.0/selene-0.28.0-linux.zip
+          for z in *.zip; do unzip -oq "$z"; done
+          chmod +x rojo stylua selene
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: stylua --check src
+      - run: selene generate-roblox-std && selene src
+      - run: rojo build default.project.json -o Atelier.rbxm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-studio-plugin
+          path: studio/Atelier.rbxm

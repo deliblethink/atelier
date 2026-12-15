@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/deliblethink/atelier/shared/handoff.schema.json",
+  "title": "Atelier handoff job",
+  "description": "One accessory sent from the Blender add-on to the Studio plugin. Served by GET /atelier/v1/jobs on the Blender bridge (127.0.0.1). Producer: blender/atelier/handoff.py. Consumer: studio/src/Bridge.luau.",
+  "type": "object",
+  "required": ["schema", "id", "name", "kind", "accessoryType", "attachment", "bodyType", "status"],
+  "properties": {
+    "schema": { "const": 1 },
+    "id": { "type": "string", "description": "Random hex id" },
+    "name": { "type": "string", "description": "Item name; also the Accessory name and render mesh name" },
+    "kind": { "enum": ["layered", "rigid"] },
+    "accessoryType": { "type": "string", "description": "Enum.AccessoryType item name, e.g. Jacket, Hat" },
+    "attachment": { "type": "string", "description": "Attachment name, e.g. BodyFrontAttachment" },
+    "bodyType": { "enum": ["Rthro", "RthroSlender"], "description": "Mannequin proportions used in Blender" },
+    "assetId": { "type": ["integer", "null"], "description": "Uploaded Model asset id; null means import fbxPath by hand" },
+    "fbxPath": { "type": ["string", "null"], "description": "Absolute path of the exported FBX on the Blender machine" },
+    "renderMesh": { "type": ["string", "null"], "description": "Name of the render MeshPart in the import" },
+    "innerCage": { "type": ["string", "null"], "description": "Layered only: <name>_InnerCage" },
+    "outerCage": { "type": ["string", "null"], "description": "Layered only: <name>_OuterCage" },
+    "attachmentOffset": {
+      "type": ["array", "null"],
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Fallback attachment position relative to the render mesh, studs, Roblox axes. Used only when the <Attachment>_Att marker is missing from the import."
+    },
+    "wrapOrder": { "type": "integer", "description": "WrapLayer.Order" },
+    "autoSkin": { "type": "string", "description": "Enum.WrapLayerAutoSkin item name" },
+    "createdAt": { "type": "number", "description": "Unix time" },
+    "status": { "enum": ["pending", "claimed", "built", "failed"] },
+    "message": { "type": "string" },
+    "resultPath": { "type": ["string", "null"], "description": "Full name of the built Accessory in Studio" }
+  }
+}

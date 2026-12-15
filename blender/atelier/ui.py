@@ -1,0 +1,114 @@
+import bpy
+
+from . import item, runtime
+from .operators import active_item
+
+
+class ATELIER_PT_main(bpy.types.Panel):
+    bl_label = "Atelier"
+    bl_idname = "ATELIER_PT_main"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Atelier"
+
+    def draw(self, context):
+        layout = self.layout
+        row = layout.row(align=True)
+        row.prop(context.scene.atelier, "active_item", text="")
+        row.operator("atelier.new_item", text="", icon="ADD")
+        coll = active_item(context)
+        if coll is None:
+            layout.label(text="Create an item to begin.", icon="INFO")
+            layout.operator("atelier.add_mannequin", icon="ARMATURE_DATA")
+            return
+        s = coll.atelier
+        col = layout.column()
+        col.prop(s, "kind", text="")
+        col.prop(s, "layered_type" if s.kind == "LAYERED" else "rigid_type")
+        col.prop(s, "attachment")
+        col.prop(s, "body_type")
+
+
+class ATELIER_PT_parts(bpy.types.Panel):
+    bl_label = "Parts"
+    bl_parent_id = "ATELIER_PT_main"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Atelier"
+
+    @classmethod
+    def poll(cls, context):
+        return active_item(context) is not None
+
+    def draw(self, context):
+        layout = self.layout
+        coll = active_item(context)
+        renders = item.render_meshes(coll)
+        layout.label(text=f"Mesh: {renders[0].name if len(renders) == 1 else (len(renders) or 'none')}", icon="MESH_DATA")
+        layout.operator("atelier.assign_mesh", icon="EYEDROPPER")
+        if coll.atelier.kind == "LAYERED":
+            for which in ("inner", "outer"):
+                c = item.cage(coll, which)
+                layout.label(text=f"{which.title()} cage: {c.name if c else 'missing'}", icon="MOD_LATTICE" if c else "ERROR")
+        mk = item.marker(coll)
+        layout.label(text=f"Attachment: {mk.name if mk else 'none'}", icon="EMPTY_AXIS")
+        row = layout.row(align=True)
+        row.operator("atelier.place_marker", icon="PIVOT_CURSOR")
+        row.operator("atelier.toggle_reference", icon="HIDE_OFF", text="")
+
+
+class ATELIER_PT_export(bpy.types.Panel):
+    bl_label = "Export & Upload"
+    bl_parent_id = "ATELIER_PT_main"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Atelier"
+
+    @classmethod
+    def poll(cls, context):
+        return active_item(context) is not None
+
+    def draw(self, context):
+        layout = self.layout
+        coll = active_item(context)
+        s = coll.atelier
+        layout.operator("atelier.check", icon="CHECKMARK")
+        layout.operator("atelier.export", icon="EXPORT")
+        uploading = runtime.is_uploading(coll.name)
+        layout.operator(
+            "atelier.upload", icon="TIME" if uploading else "URL", text="Uploading..." if uploading else "Upload & Send to Studio"
+        )
+        layout.operator("atelier.send_to_studio", icon="LINKED")
+        if s.asset_id:
+            layout.prop(s, "asset_id")
+        if s.status:
+            box = layout.box()
+            box.label(text=s.status[:120], icon="INFO")
+
+
+class ATELIER_PT_bridge(bpy.types.Panel):
+    bl_label = "Studio Bridge"
+    bl_parent_id = "ATELIER_PT_main"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Atelier"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        layout = self.layout
+        srv = runtime.server()
+        if srv and srv.running:
+            layout.label(text=f"Listening on 127.0.0.1:{srv.port}", icon="CHECKMARK")
+            layout.operator("atelier.bridge", text="Stop").action = "STOP"
+        else:
+            layout.label(text="Not running", icon="CANCEL")
+            layout.operator("atelier.bridge", text="Start").action = "START"
+        jobs = runtime.store().list()
+        if jobs:
+            box = layout.box()
+            for j in jobs[-8:]:
+                box.label(text=f"{j.name}: {j.status}", icon="FILE_3D")
+            layout.operator("atelier.bridge", text="Clear Finished").action = "CLEAR"
+
+
+classes = (ATELIER_PT_main, ATELIER_PT_parts, ATELIER_PT_export, ATELIER_PT_bridge)
