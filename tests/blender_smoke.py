@@ -232,6 +232,30 @@ try:
     out["pants"] = [o.name for o in bpy.data.collections["Pants"].objects]
     out["ref_counts"] = {c.name: len(c.objects) for c in bpy.data.collections if c.name.startswith("Atelier Reference")}
     out["pants_marker"] = [round(x, 3) for x in item.marker(bpy.data.collections["Pants"]).location]
+    # Classic mannequin, rigged by fitting
+    log(
+        "classic",
+        bpy.ops.atelier.new_item("EXEC_DEFAULT", name="Tee", kind="LAYERED", layered_type="TShirt", body_type="CLASSIC"),
+    )
+    tee = bpy.data.collections["Tee"]
+    cref = bpy.data.collections["Atelier Reference: Classic"]
+    cb = mannequin.part_bounds(cref)
+    out["classic_parts"] = sorted(cb)
+    out["classic_extent"] = [
+        [round(min(v[0][i] for v in cb.values()), 3) for i in range(3)],
+        [round(max(v[1][i] for v in cb.values()), 3) for i in range(3)],
+    ]
+    out["classic_tee"] = sorted((o.name, o.get("atelier_role")) for o in tee.objects)
+    out["rig_classic"] = rig_summary(cref)
+    tme = item.cage(tee, "outer").data.copy()
+    tshirt = bpy.data.objects.new("tshirt", tme)
+    bpy.context.scene.collection.objects.link(tshirt)
+    bpy.context.scene.atelier.active_item = tee
+    ctx.view_layer.objects.active = tshirt
+    log("assign_classic", bpy.ops.atelier.assign_mesh())
+    out["classic_skin"] = [tshirt.parent.name if tshirt.parent else None, len(tshirt.vertex_groups)]
+    log("export_classic", item.export_item(ctx, tee, prefs))
+    out["classic_job"] = item.build_job(tee, tee.atelier.last_export).to_json()["bodyType"]
     # bridge
     bpy.context.scene.atelier.active_item = bpy.data.collections["Hoodie"]
     try:

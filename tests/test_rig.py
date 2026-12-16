@@ -76,3 +76,12 @@ def test_bone_part_and_same_mesh():
     assert same_mesh({"Head": 3}, {"Head": 3}, "Head")
     assert not same_mesh({"Head": 3}, {"Head": 4}, "Head")
     assert not same_mesh({}, {"Head": 4}, "Head")
+
+
+def test_every_mannequin_has_rig_fit_and_scale_type():
+    from atelier.constants import AVATAR_PART_SCALE_TYPE, MANNEQUINS
+
+    for key, info in MANNEQUINS.items():
+        assert info["rig_fit"] in ("same_mesh", "transferred"), key
+        assert key in AVATAR_PART_SCALE_TYPE, key
+    assert AVATAR_PART_SCALE_TYPE["CLASSIC"] == "Classic"
