@@ -30,7 +30,7 @@ Tooling versions (rojo, stylua, selene) are pinned in `rokit.toml` at the repo r
 1. *Atelier > +*: name the item, pick **Layered Clothing** or **Rigid Accessory**, its type
    and the mannequin. The mannequin is downloaded once and cached, and comes rigged: an R15
    armature with skin weights from Roblox's Roxie reference character (Roblox's own weights on
-   Rthro Slender; fitted from Slender on Rthro Normal, which Roblox publishes no rig for).
+   Rthro Slender; fitted from Slender on Rthro Normal and Classic, which Roblox publishes no rig for).
 2. Model your mesh, select it, **Use Selected as Mesh**. Layered clothing is then skinned to
    the mannequin rig (**Re-skin to Mannequin** after big edits). For layered clothing, edit the
    `<Item>_OuterCage` to enclose the clothing; leave the inner cage on the body. Don't add or

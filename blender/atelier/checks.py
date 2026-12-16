@@ -10,7 +10,9 @@ from dataclasses import dataclass, field
 
 from .constants import INNER_CAGE_SUFFIX, MAX_TRIANGLES_LAYERED, MAX_TRIANGLES_RIGID, OUTER_CAGE_SUFFIX
 
-TEMPLATE_CAGE_VERTS = 1358  # vertex count of Roblox's clothing cage template
+TEMPLATE_CAGE_VERTS = 1358  # vertex count of Roblox's clothing cage template (Rthro mannequins)
+# The Classic mannequin's clothing cage template has 1362 vertices.
+TEMPLATE_CAGE_VERT_COUNTS = (TEMPLATE_CAGE_VERTS, 1362)
 
 
 @dataclass
@@ -84,9 +86,10 @@ def check_item(item: ItemSnapshot) -> list[Issue]:
                 warn(f"{label.title()} cage {cage.name!r} will be renamed to {item.name + suffix!r} on export.")
             if cage.uv_layers == 0:
                 err(f"{cage.name} has no UV map; cages must keep the template UVs.")
-            if cage.verts != TEMPLATE_CAGE_VERTS:
+            if cage.verts not in TEMPLATE_CAGE_VERT_COUNTS:
                 warn(
-                    f"{cage.name} has {cage.verts} vertices; Roblox's template has {TEMPLATE_CAGE_VERTS}. Don't add or delete cage vertices."
+                    f"{cage.name} has {cage.verts} vertices; Roblox's templates have 1358 (Rthro) or 1362 (Classic). "
+                    "Don't add or delete cage vertices."
                 )
             if not cage.transforms_applied:
                 warn(f"{cage.name} has unapplied rotation/scale.")

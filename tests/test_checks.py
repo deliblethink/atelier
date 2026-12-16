@@ -68,3 +68,9 @@ def test_rigid_item_ignores_cages_and_warns():
 
 def test_bad_name():
     assert has_errors(check_item(layered(name="my hoodie!")))
+
+
+def test_classic_cage_template_count_is_accepted():
+    classic = dict(verts=1362)
+    issues = check_item(layered(inner_cage=cage("Hoodie_InnerCage", **classic), outer_cage=cage("Hoodie_OuterCage", **classic)))
+    assert not any("vertices" in i.message for i in issues)

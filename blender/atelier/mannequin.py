@@ -179,7 +179,11 @@ def import_mannequin(
     for obj in new_objs:
         name = base_name(obj.name)
         is_geo = obj.type == "MESH" and name.endswith(BODY_GEO_SUFFIX) and name[: -len(BODY_GEO_SUFFIX)] in BODY_PARTS
-        is_cloth_cage = obj.type == "MESH" and name.startswith(MANNEQUIN_CLOTHING_CAGE_PREFIX)
+        # Rthro files name them ClothingName_InnerCage/_OuterCage; the Classic file has a bare
+        # _InnerCage/_OuterCage (body-creation cages are <Part>_OuterCage and are skipped).
+        is_cloth_cage = obj.type == "MESH" and (
+            name.startswith(MANNEQUIN_CLOTHING_CAGE_PREFIX) or name in (INNER_CAGE_SUFFIX, OUTER_CAGE_SUFFIX)
+        )
         if is_geo and want_reference and existing_ref is None:
             keep.append(obj)
         elif is_cloth_cage and want_cages and name.endswith(INNER_CAGE_SUFFIX):
