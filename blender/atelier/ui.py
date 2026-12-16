@@ -1,6 +1,6 @@
 import bpy
 
-from . import item, runtime
+from . import item, runtime, validate
 from .operators import active_item
 
 
@@ -86,6 +86,54 @@ class ATELIER_PT_export(bpy.types.Panel):
             box.label(text=s.status[:120], icon="INFO")
 
 
+class ATELIER_PT_validation(bpy.types.Panel):
+    bl_label = "Validation"
+    bl_parent_id = "ATELIER_PT_main"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Atelier"
+
+    @classmethod
+    def poll(cls, context):
+        return active_item(context) is not None
+
+    def draw(self, context):
+        layout = self.layout
+        issues = validate.results(active_item(context))
+        layout.operator("atelier.check", text="Run Checks" if issues is None else "Check Again", icon="CHECKMARK")
+        if issues is None:
+            layout.label(text="Checks what Blender can; Studio has the final say.", icon="INFO")
+            return
+        if not issues:
+            layout.label(text="No problems found.", icon="CHECKMARK")
+            return
+        col = layout.column(align=True)
+        for n, issue in enumerate(issues):
+            box = col.box()
+            row = box.row(align=True)
+            row.label(text=issue.code or "Export", icon="ERROR" if issue.level == "ERROR" else "INFO")
+            if issue.indices or issue.target:
+                row.operator("atelier.show_issue", text="Show", icon="RESTRICT_SELECT_OFF").index = n
+            _wrap(box, issue.message, context)
+
+
+def _wrap(layout, text: str, context, width_px: int | None = None) -> None:
+    """Draw ``text`` as several labels wrapped to the sidebar width."""
+    width = width_px or context.region.width
+    chars = max(20, int(width / (7 * context.preferences.view.ui_scale)))
+    words, line = text.split(), ""
+    col = layout.column(align=True)
+    col.scale_y = 0.8
+    for w in words:
+        if line and len(line) + 1 + len(w) > chars:
+            col.label(text=line)
+            line = w
+        else:
+            line = f"{line} {w}" if line else w
+    if line:
+        col.label(text=line)
+
+
 class ATELIER_PT_bridge(bpy.types.Panel):
     bl_label = "Studio Bridge"
     bl_parent_id = "ATELIER_PT_main"
@@ -111,4 +159,4 @@ class ATELIER_PT_bridge(bpy.types.Panel):
             layout.operator("atelier.bridge", text="Clear Finished").action = "CLEAR"
 
 
-classes = (ATELIER_PT_main, ATELIER_PT_parts, ATELIER_PT_export, ATELIER_PT_bridge)
+classes = (ATELIER_PT_main, ATELIER_PT_parts, ATELIER_PT_export, ATELIER_PT_validation, ATELIER_PT_bridge)
