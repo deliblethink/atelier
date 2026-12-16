@@ -1,7 +1,6 @@
 import bpy
 
-from . import item, mannequin, runtime
-from .checks import check_item, has_errors
+from . import item, mannequin, runtime, validate
 from .constants import MANNEQUINS
 from .opencloud import Creator
 from .preferences import get_prefs
@@ -140,27 +139,52 @@ class ATELIER_OT_place_marker(_ItemOperator, bpy.types.Operator):
 
 
 class ATELIER_OT_check(_ItemOperator, bpy.types.Operator):
-    """Check the item for common import and fitting problems"""
+    """Run export checks and the Marketplace validation checks that work in Blender. Results are listed in the Validation panel"""
 
     bl_idname = "atelier.check"
     bl_label = "Check"
 
     def execute(self, context):
         coll = active_item(context)
-        issues = check_item(item.snapshot(context, coll))
-        for i in issues:
-            self.report({"ERROR" if i.level == "ERROR" else "WARNING"}, i.message)
-        coll.atelier.status = "Check passed" if not issues else f"{len(issues)} issue(s); see the Info log"
+        issues = validate.run(context, coll, get_prefs(context))
+        errors = sum(1 for i in issues if i.level == "ERROR")
         if not issues:
+            coll.atelier.status = "Check passed"
             self.report({"INFO"}, "No problems found.")
+        else:
+            coll.atelier.status = f"{errors} error(s), {len(issues) - errors} warning(s); see Validation"
+            self.report({"ERROR"} if errors else {"WARNING"}, coll.atelier.status)
+        return {"FINISHED"}
+
+
+class ATELIER_OT_show_issue(_ItemOperator, bpy.types.Operator):
+    """Select the faces or vertices this issue is about"""
+
+    bl_idname = "atelier.show_issue"
+    bl_label = "Show Issue"
+    bl_options = {"REGISTER", "UNDO"}
+
+    index: bpy.props.IntProperty()
+
+    def execute(self, context):
+        issues = validate.results(active_item(context)) or []
+        if not 0 <= self.index < len(issues):
+            self.report({"WARNING"}, "Run Check again.")
+            return {"CANCELLED"}
+        msg = validate.show(context, issues[self.index])
+        if msg:
+            self.report({"WARNING"}, msg)
+            return {"CANCELLED"}
+        self.report({"INFO"}, issues[self.index].message)
         return {"FINISHED"}
 
 
 def _export(op, context, coll):
-    issues = check_item(item.snapshot(context, coll))
-    if has_errors(issues):
-        for i in issues:
-            op.report({"ERROR" if i.level == "ERROR" else "WARNING"}, i.message)
+    issues = validate.run(context, coll, get_prefs(context))
+    blocking = [i for i in issues if i.level == "ERROR" and not i.code]
+    if blocking:
+        for i in blocking:
+            op.report({"ERROR"}, i.message)
         coll.atelier.status = "Export blocked by check errors"
         return None
     try:
@@ -168,7 +192,8 @@ def _export(op, context, coll):
     except RuntimeError as e:
         op.report({"ERROR"}, str(e))
         return None
-    coll.atelier.status = f"Exported {path}"
+    marketplace = sum(1 for i in issues if i.level == "ERROR")
+    coll.atelier.status = f"Exported {path}" + (f" ({marketplace} Marketplace error(s); see Validation)" if marketplace else "")
     return path
 
 
@@ -298,4 +323,5 @@ classes = (
     ATELIER_OT_send_to_studio,
     ATELIER_OT_bridge,
     ATELIER_OT_toggle_reference,
+    ATELIER_OT_show_issue,
 )

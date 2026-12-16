@@ -38,6 +38,10 @@ class ItemSnapshot:
 class Issue:
     level: str  # "ERROR" | "WARNING"
     message: str
+    code: str = ""  # Roblox check name where there is one, e.g. "Measure_Mesh_Watertight"
+    target: str | None = None  # object the issue is on, for "Show" in the UI
+    domain: str | None = None  # "VERT" | "FACE": what ``indices`` refers to
+    indices: tuple[int, ...] = ()
 
     def __str__(self) -> str:
         return f"{self.level}: {self.message}"

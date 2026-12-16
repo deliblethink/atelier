@@ -83,3 +83,7 @@ Upload flow modeled on Roblox's MIT-licensed reference add-on
 [Roblox/roblox-blender-plugin](https://github.com/Roblox/roblox-blender-plugin). Atelier uses an
 Open Cloud API key and the standard library instead of OAuth2 + bundled dependencies; OAuth
 login can be added later.
+
+## Validation
+
+See [VALIDATION.md](VALIDATION.md) for which Marketplace checks run in Blender and which only Studio can do.
