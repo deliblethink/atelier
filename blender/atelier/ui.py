@@ -18,7 +18,10 @@ class ATELIER_PT_main(bpy.types.Panel):
         row.operator("atelier.new_item", text="", icon="ADD")
         coll = active_item(context)
         if coll is None:
-            layout.label(text="Create an item to begin.", icon="INFO")
+            col = layout.column()
+            col.scale_y = 1.4
+            col.operator("atelier.new_item", text="New Accessory Item", icon="ADD")
+            layout.label(text="Layered clothing items include the cages.", icon="INFO")
             layout.operator("atelier.add_mannequin", icon="ARMATURE_DATA")
             return
         s = coll.atelier
@@ -47,9 +50,19 @@ class ATELIER_PT_parts(bpy.types.Panel):
         layout.label(text=f"Mesh: {renders[0].name if len(renders) == 1 else (len(renders) or 'none')}", icon="MESH_DATA")
         layout.operator("atelier.assign_mesh", icon="EYEDROPPER")
         if coll.atelier.kind == "LAYERED":
+            missing = False
             for which in ("inner", "outer"):
                 c = item.cage(coll, which)
-                layout.label(text=f"{which.title()} cage: {c.name if c else 'missing'}", icon="MOD_LATTICE" if c else "ERROR")
+                missing = missing or c is None
+                row = layout.row(align=True)
+                row.label(text=f"{which.title()} cage: {c.name if c else 'missing'}", icon="MOD_LATTICE" if c else "ERROR")
+                if c is not None:
+                    row.prop(c, "hide_viewport", text="", emboss=False)
+            layout.operator(
+                "atelier.add_cages",
+                icon="ADD" if missing else "FILE_REFRESH",
+                text="Add Clothing Cages" if missing else "Reset Cages to Template",
+            )
         mk = item.marker(coll)
         layout.label(text=f"Attachment: {mk.name if mk else 'none'}", icon="EMPTY_AXIS")
         row = layout.row(align=True)

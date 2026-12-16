@@ -55,10 +55,10 @@ class ATELIER_OT_new_item(bpy.types.Operator):
 
 
 class ATELIER_OT_add_mannequin(bpy.types.Operator):
-    """Add only the reference mannequin body (no cages, no item)"""
+    """Add only the reference mannequin body, with no cages and no item. Use New Item for layered clothing"""
 
     bl_idname = "atelier.add_mannequin"
-    bl_label = "Add Reference Mannequin"
+    bl_label = "Add Mannequin Only (No Cages)"
     bl_options = {"REGISTER", "UNDO"}
 
     body_type: bpy.props.EnumProperty(name="Mannequin", items=BODY_ITEMS)
@@ -95,6 +95,35 @@ class ATELIER_OT_assign_mesh(_ItemOperator, bpy.types.Operator):
                 coll.objects.unlink(other)
                 context.scene.collection.objects.link(other)
         item.assign_render_mesh(coll, obj)
+        return {"FINISHED"}
+
+
+class ATELIER_OT_add_cages(_ItemOperator, bpy.types.Operator):
+    """Add Roblox's template inner and outer clothing cages to this item, replacing any existing ones"""
+
+    bl_idname = "atelier.add_cages"
+    bl_label = "Add Clothing Cages"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        coll = active_item(context)
+        return coll is not None and coll.atelier.kind == "LAYERED"
+
+    def invoke(self, context, event):
+        coll = active_item(context)
+        if item.cage(coll, "inner") or item.cage(coll, "outer"):
+            return context.window_manager.invoke_confirm(
+                self, event, title="Replace cages?", message="Your cage edits will be replaced by Roblox's template."
+            )
+        return self.execute(context)
+
+    def execute(self, context):
+        try:
+            item.add_cages(context, active_item(context))
+        except mannequin.MannequinError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
         return {"FINISHED"}
 
 
@@ -261,6 +290,7 @@ classes = (
     ATELIER_OT_new_item,
     ATELIER_OT_add_mannequin,
     ATELIER_OT_assign_mesh,
+    ATELIER_OT_add_cages,
     ATELIER_OT_place_marker,
     ATELIER_OT_check,
     ATELIER_OT_export,

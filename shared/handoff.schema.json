@@ -23,7 +23,7 @@
       "items": { "type": "number" },
       "minItems": 3,
       "maxItems": 3,
-      "description": "Fallback attachment position relative to the render mesh, studs, Roblox axes. Used only when the <Attachment>_Att marker is missing from the import."
+      "description": "Fallback attachment position relative to the render mesh, studs, Roblox axes. Used only when the <Name>_AtelierMarker mesh is missing from the import."
     },
     "wrapOrder": { "type": "integer", "description": "WrapLayer.Order" },
     "autoSkin": { "type": "string", "description": "Enum.WrapLayerAutoSkin item name" },

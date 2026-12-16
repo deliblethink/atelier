@@ -22,7 +22,8 @@ View sidebar (N) under **Atelier**.
 Studio Plugins folder (*Plugins tab > Plugins Folder*). Allow HTTP access to `localhost`
 when Studio asks.
 
-Tooling versions are pinned in `studio/rokit.toml` (`rokit install`).
+Tooling versions (rojo, stylua, selene) are pinned in `rokit.toml` at the repo root; run
+`rokit install` there once.
 
 ## Use
 

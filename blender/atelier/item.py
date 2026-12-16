@@ -19,7 +19,7 @@ from .constants import (
     ROLE_PROP,
     ROLE_RENDER,
 )
-from .geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector
+from .geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector, export_marker_name
 from .handoff import Job
 
 _NAME_RE = re.compile(r"[^A-Za-z0-9_]")
@@ -74,13 +74,29 @@ def create_item(context, name: str, kind: str, body_type: str, accessory_type: s
         context, body_type, want_reference=True, cage_target=coll if kind == "LAYERED" else None
     )
     if cages:
-        cages["inner"].name = name + INNER_CAGE_SUFFIX
-        cages["outer"].name = name + OUTER_CAGE_SUFFIX
-        cages["inner"].hide_set(True)  # the inner cage should match the body; usually left alone
+        _name_cages(coll, cages)
 
     place_marker(coll, ref_coll)
     context.scene.atelier.active_item = coll
     return coll
+
+
+def _name_cages(coll, cages) -> None:
+    cages["inner"].name = coll.name + INNER_CAGE_SUFFIX
+    cages["outer"].name = coll.name + OUTER_CAGE_SUFFIX
+    cages["inner"].hide_viewport = True  # the inner cage should match the body; usually left alone
+
+
+def add_cages(context, coll) -> None:
+    """Add Roblox's template clothing cages to an item that has none (or is missing one)."""
+    for which in ("inner", "outer"):
+        old = cage(coll, which)
+        if old is not None:
+            bpy.data.objects.remove(old, do_unlink=True)
+    _, cages = mannequin.import_mannequin(context, coll.atelier.body_type, want_reference=False, cage_target=coll)
+    if len(cages) != 2:
+        raise mannequin.MannequinError("The mannequin file had no clothing cages.")
+    _name_cages(coll, cages)
 
 
 def _marker_mesh(name: str):
@@ -211,8 +227,10 @@ def export_item(context, coll, prefs) -> str:
             o.hide_select = False
             o.select_set(True)
         if mk is not None:
-            # Parent the marker under the render mesh so the importer nests it there.
-            mk_parent = (mk.parent, mk.matrix_world.copy())
+            # Parent the marker under the render mesh so the importer nests it there, and
+            # give it a name Studio imports as a plain MeshPart for every accessory kind.
+            mk_parent = (mk.parent, mk.matrix_world.copy(), mk.name)
+            mk.name = export_marker_name(s.attachment)
             mk.parent = render
             mk.matrix_parent_inverse = render.matrix_world.inverted()
         view_layer.objects.active = render
@@ -236,6 +254,7 @@ def export_item(context, coll, prefs) -> str:
         if mk is not None and mk_parent is not None:
             mk.parent = mk_parent[0]
             mk.matrix_world = mk_parent[1]
+            mk.name = mk_parent[2]
         for o, hidden, hide_sel, hide_vp in restore:
             o.hide_viewport = hide_vp
             o.hide_set(hidden)
