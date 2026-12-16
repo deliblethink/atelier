@@ -62,6 +62,7 @@ LAYERED_TYPES = {
     "Pants": "WaistCenterAttachment",
     "Shorts": "WaistCenterAttachment",
     "DressSkirt": "WaistCenterAttachment",
+    # Shoes aren't in Roblox's attachment table; these are the closest body attachments.
     "LeftShoe": "LeftFootAttachment",
     "RightShoe": "RightFootAttachment",
 }
@@ -104,6 +105,10 @@ ATTACHMENTS = {
 # ---------------------------------------------------------------------------
 MAX_TRIANGLES_LAYERED = 4000
 MAX_TRIANGLES_RIGID = 4000
+
+# AvatarPartScaleType values the Accessory Fitting Tool / Importer set for each body scale.
+AVATAR_PART_SCALE_TYPE = {"RTHRO": "ProportionsNormal", "RTHRO_SLENDER": "ProportionsSlender"}
+
 
 # ---------------------------------------------------------------------------
 # Open Cloud

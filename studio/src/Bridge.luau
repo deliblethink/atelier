@@ -18,6 +18,7 @@ export type Job = {
 	innerCage: string?,
 	outerCage: string?,
 	attachmentOffset: { number }?,
+	partScaleType: string?,
 	wrapOrder: number,
 	autoSkin: string,
 	status: string,

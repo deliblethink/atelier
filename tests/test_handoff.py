@@ -41,3 +41,8 @@ def test_needs_source():
 
 def test_layered_needs_cages():
     assert validate_job(job(inner_cage=None))
+
+
+def test_part_scale_type_serialised():
+    data = job(kind="rigid", accessory_type="Hat", attachment="HatAttachment", part_scale_type="ProportionsSlender").to_json()
+    assert data["partScaleType"] == "ProportionsSlender"

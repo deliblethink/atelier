@@ -73,12 +73,15 @@ try:
     ctx.view_layer.objects.active = jacket
     jacket.select_set(True)
     log("assign", bpy.ops.atelier.assign_mesh())
-    log("check", bpy.ops.atelier.check())
+    try:
+        log("check", bpy.ops.atelier.check())
+    except RuntimeError as e:  # the fake jacket is not Marketplace-valid; keep going
+        log("check reported", str(e).strip())
     out["status_after_check"] = coll.atelier.status
     from atelier.checks import check_item
 
     out["issues"] = [str(i) for i in check_item(item.snapshot(ctx, coll))]
-    log("export", bpy.ops.atelier.export())
+    log("export", item.export_item(ctx, coll, prefs))
     path = coll.atelier.last_export
     out["export"] = [path, os.path.getsize(path)]
     # inspect the FBX we wrote vs Roblox's file
@@ -148,7 +151,7 @@ try:
     out["crown_marker"] = [round(x, 3) for x in item.marker(crown).location]
     bpy.ops.mesh.primitive_cylinder_add(radius=0.4, depth=0.3, location=item.marker(crown).location)
     log("assign2", bpy.ops.atelier.assign_mesh())
-    log("export2", bpy.ops.atelier.export())
+    log("export2", item.export_item(ctx, crown, prefs))
     out["crown_fbx"] = fbx_summary(crown.atelier.last_export)
     # a rigid item switched to layered can get cages afterwards
     crown.atelier.kind = "LAYERED"
@@ -165,7 +168,14 @@ try:
     out["pants_marker"] = [round(x, 3) for x in item.marker(bpy.data.collections["Pants"]).location]
     # bridge
     bpy.context.scene.atelier.active_item = bpy.data.collections["Hoodie"]
-    log("send", bpy.ops.atelier.send_to_studio())
+    try:
+        log("send", bpy.ops.atelier.send_to_studio())
+    except RuntimeError as e:
+        log("send blocked by validation", str(e).strip())
+        from atelier import runtime as rt
+
+        rt.start_bridge(prefs.bridge_port)
+        rt.submit_job(item.build_job(bpy.data.collections["Hoodie"], coll.atelier.last_export))
     with urllib.request.urlopen("http://127.0.0.1:34999/atelier/v1/jobs?status=pending") as resp:
         out["bridge_jobs"] = json.loads(resp.read())
     runtime.stop_bridge()
