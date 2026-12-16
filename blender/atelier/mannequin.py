@@ -95,36 +95,80 @@ def root_collection(scene: bpy.types.Scene) -> bpy.types.Collection:
     return _ensure_child_collection(scene.collection, "Atelier")
 
 
-def import_mannequin(context, body_type: str, want_reference: bool = True, cage_target: bpy.types.Collection | None = None):
+class ScratchImport:
+    """Import an FBX into a temporary collection; ``finish(keep)`` deletes everything else it made."""
+
+    def __init__(self, context, path: str):
+        scene = context.scene
+        self._before = {
+            "objects": set(bpy.data.objects),
+            "actions": set(bpy.data.actions),
+            "materials": set(bpy.data.materials),
+            "images": set(bpy.data.images),
+        }
+        self.scratch = bpy.data.collections.new("_atelier_import")
+        scene.collection.children.link(self.scratch)
+        layer_coll = context.view_layer.layer_collection.children[self.scratch.name]
+        prev_active = context.view_layer.active_layer_collection
+        context.view_layer.active_layer_collection = layer_coll
+        try:
+            result = bpy.ops.import_scene.fbx(filepath=path)
+        finally:
+            context.view_layer.active_layer_collection = prev_active
+        if "FINISHED" not in result:
+            self.finish([])
+            raise MannequinError(f"FBX import of {os.path.basename(path)} failed.")
+        self.new_objs = [o for o in bpy.data.objects if o not in self._before["objects"]]
+
+    def finish(self, keep) -> None:
+        keep = set(keep)
+        for obj in getattr(self, "new_objs", []):
+            if obj in keep:
+                continue
+            data = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if data is not None and data.users == 0:
+                if isinstance(data, bpy.types.Mesh):
+                    bpy.data.meshes.remove(data)
+                elif isinstance(data, bpy.types.Armature):
+                    bpy.data.armatures.remove(data)
+        # The importer creates one "<object>|Scene" action per object; none are wanted.
+        for a in set(bpy.data.actions) - self._before["actions"]:
+            bpy.data.actions.remove(a, do_unlink=True)
+        for m in set(bpy.data.materials) - self._before["materials"]:
+            if m.users == 0:
+                bpy.data.materials.remove(m)
+        for i in set(bpy.data.images) - self._before["images"]:
+            if i.users == 0:
+                bpy.data.images.remove(i)
+        if self.scratch.name in bpy.data.collections:
+            bpy.data.collections.remove(self.scratch)
+
+
+def import_mannequin(
+    context,
+    body_type: str,
+    want_reference: bool = True,
+    cage_target: bpy.types.Collection | None = None,
+    want_rig: bool = True,
+):
     """Import a mannequin and keep only the reference body and/or clothing cages.
 
     Cages are kept only when ``cage_target`` is given; they are moved into it.
+    A newly created reference body is rigged (R15 armature + weights) unless
+    ``want_rig`` is False; if rigging fails the body stays unrigged and the
+    reason is stored on the collection as ``atelier_rig_error``.
     Returns ``(reference_collection or None, {"inner": obj, "outer": obj} or {})``.
     """
     want_cages = cage_target is not None
     path = ensure_downloaded(body_type)
     scene = context.scene
-    before_objs = set(bpy.data.objects)
-    before_actions = set(bpy.data.actions)
-    before_mats = set(bpy.data.materials)
+    imp = ScratchImport(context, path)
 
-    # Import into a scratch collection so nothing lands in the user's active collection.
-    scratch = bpy.data.collections.new("_atelier_import")
-    scene.collection.children.link(scratch)
-    layer_coll = context.view_layer.layer_collection.children[scratch.name]
-    prev_active = context.view_layer.active_layer_collection
-    context.view_layer.active_layer_collection = layer_coll
-    try:
-        result = bpy.ops.import_scene.fbx(filepath=path)
-    finally:
-        context.view_layer.active_layer_collection = prev_active
-    if "FINISHED" not in result:
-        bpy.data.collections.remove(scratch)
-        raise MannequinError("FBX import of the mannequin failed.")
-
-    new_objs = [o for o in bpy.data.objects if o not in before_objs]
+    new_objs = imp.new_objs
     ref_coll = None
     existing_ref = bpy.data.collections.get(reference_collection_name(body_type))
+    new_ref = want_reference and existing_ref is None
     if want_reference and existing_ref is None:
         ref_coll = _ensure_child_collection(root_collection(scene), reference_collection_name(body_type))
     elif want_reference:
@@ -148,12 +192,6 @@ def import_mannequin(context, body_type: str, want_reference: bool = True, cage_
     # Bake transforms while parents still exist.
     for obj in keep:
         _bake_world(obj)
-    for obj in new_objs:
-        if obj not in keep:
-            data = obj.data
-            bpy.data.objects.remove(obj, do_unlink=True)
-            if data is not None and data.users == 0 and isinstance(data, bpy.types.Mesh):
-                bpy.data.meshes.remove(data)
 
     for obj in keep:
         if obj in cages.values():
@@ -168,17 +206,18 @@ def import_mannequin(context, body_type: str, want_reference: bool = True, cage_
             obj.hide_select = True
             _link_only(obj, ref_coll)
 
-    # The importer creates one "<object>|Scene" action per object; none are wanted.
-    for a in set(bpy.data.actions) - before_actions:
-        bpy.data.actions.remove(a, do_unlink=True)
-    for m in set(bpy.data.materials) - before_mats:
-        if m.users == 0:
-            bpy.data.materials.remove(m)
+    imp.finish(keep)
 
     if ref_coll is not None:
         ref_coll[ROLE_PROP] = ROLE_REFERENCE
         ref_coll["atelier_body_type"] = body_type
-    bpy.data.collections.remove(scratch)
+        if new_ref and want_rig:
+            from . import rigging  # noqa: PLC0415  (bpy-heavy, only needed here)
+
+            try:
+                rigging.build_rig(context, body_type, ref_coll)
+            except Exception as e:  # noqa: BLE001  the body is still useful unrigged
+                ref_coll["atelier_rig_error"] = str(e)[:300]
     return ref_coll, cages
 
 

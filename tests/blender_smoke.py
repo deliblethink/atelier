@@ -46,6 +46,43 @@ try:
         [round(max(v[1][i] for v in b.values()), 3) for i in range(3)],
     ]
     out["head"] = [list(map(lambda x: round(x, 3), v)) for v in b["Head"]]
+
+    def rig_summary(ref_coll):
+        from atelier import rigging
+
+        rig = rigging.find_rig(ref_coll)
+        if rig is None:
+            return {"error": ref_coll.get("atelier_rig_error")}
+        res = {
+            "fit": rig.get(rigging.RIG_FIT_PROP),
+            "bones": {
+                bn.name: [[round(x, 3) for x in bn.head_local], bn.parent.name if bn.parent else None] for bn in rig.data.bones
+            },
+            "parts": {},
+        }
+        for o in ref_coll.objects:
+            if o.type != "MESH":
+                continue
+            names = {g.index: g.name for g in o.vertex_groups}
+            infl = [len([g for g in v.groups if g.weight > 0]) for v in o.data.vertices]
+            sums = [sum(g.weight for g in v.groups) for v in o.data.vertices]
+            dominant = {}
+            for v in o.data.vertices:
+                if v.groups:
+                    top = max(v.groups, key=lambda g: g.weight)
+                    dominant[names[top.group]] = dominant.get(names[top.group], 0) + 1
+            res["parts"][o.name.split(".")[0]] = {
+                "groups": sorted(names.values()),
+                "max_infl": max(infl or [0]),
+                "unweighted": infl.count(0),
+                "sum_range": [round(min(sums or [0]), 3), round(max(sums or [0]), 3)],
+                "dominant": dominant,
+                "parent": o.parent.name if o.parent else None,
+                "mods": [m.type for m in o.modifiers],
+            }
+        return res
+
+    out["rig_rthro"] = rig_summary(ref)
     out["leftfoot_center_x"] = round((b["LeftFoot"][0][0] + b["LeftFoot"][1][0]) / 2, 3)
     mk = item.marker(coll)
     out["marker"] = [mk.name, [round(x, 3) for x in mk.location]]
@@ -78,6 +115,13 @@ try:
     except RuntimeError as e:  # the fake jacket is not Marketplace-valid; keep going
         log("check reported", str(e).strip())
     out["status_after_check"] = coll.atelier.status
+    out["jacket_skin"] = {
+        "parent": jacket.parent.name if jacket.parent else None,
+        "mods": [m.type for m in jacket.modifiers],
+        "groups": sorted(g.name for g in jacket.vertex_groups),
+        "max_infl": max(len(v.groups) for v in jacket.data.vertices),
+        "unweighted": sum(1 for v in jacket.data.vertices if not v.groups),
+    }
     from atelier.checks import check_item
 
     out["issues"] = [str(i) for i in check_item(item.snapshot(ctx, coll))]
@@ -136,6 +180,7 @@ try:
             [round(x, 3) for x in o.dimensions],
             [round(x, 3) for x in o.matrix_world.to_scale()],
             o.parent.name if o.parent else None,
+            sorted(b.name for b in o.data.bones) if o.type == "ARMATURE" else len(o.vertex_groups),
         ]
         for o in new
     }
@@ -148,6 +193,27 @@ try:
     )
     crown = bpy.data.collections["Crown"]
     out["crown_objs"] = [o.name for o in crown.objects]
+
+    class StubLayout:  # records what the Parts panel's rig box would draw
+        def __init__(self, sink):
+            self.sink = sink
+
+        def box(self):
+            return self
+
+        def label(self, text="", icon=""):
+            self.sink.append(("label", text))
+
+        def operator(self, idname, **kw):
+            self.sink.append(("op", idname, kw.get("text")))
+
+    from atelier import ui
+
+    drawn = []
+    ui._draw_rig(StubLayout(drawn), coll, item.render_meshes(coll))
+    ui._draw_rig(StubLayout(drawn), crown, item.render_meshes(crown))
+    out["rig_ui"] = drawn
+    out["rig_slender"] = rig_summary(bpy.data.collections["Atelier Reference: Rthro Slender"])
     out["crown_marker"] = [round(x, 3) for x in item.marker(crown).location]
     bpy.ops.mesh.primitive_cylinder_add(radius=0.4, depth=0.3, location=item.marker(crown).location)
     log("assign2", bpy.ops.atelier.assign_mesh())

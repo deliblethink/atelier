@@ -94,6 +94,63 @@ class ATELIER_OT_assign_mesh(_ItemOperator, bpy.types.Operator):
                 coll.objects.unlink(other)
                 context.scene.collection.objects.link(other)
         item.assign_render_mesh(coll, obj)
+        if coll.atelier.kind == "LAYERED":
+            from . import rigging
+
+            try:
+                rigging.skin_to_body(obj, coll.atelier.body_type)
+                self.report({"INFO"}, "Skinned to the mannequin rig. Re-run 'Skin to Mannequin' after big edits.")
+            except rigging.RigError as e:
+                self.report({"WARNING"}, f"Not skinned: {e} Studio will auto-skin it instead.")
+        return {"FINISHED"}
+
+
+class ATELIER_OT_skin_to_body(_ItemOperator, bpy.types.Operator):
+    """Copy the mannequin's skin weights onto the item mesh (closest surface, 4 bones max) and bind it to the R15 rig"""
+
+    bl_idname = "atelier.skin_to_body"
+    bl_label = "Skin to Mannequin"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        coll = active_item(context)
+        return coll is not None and coll.atelier.kind == "LAYERED" and len(item.render_meshes(coll)) == 1
+
+    def execute(self, context):
+        from . import rigging
+
+        coll = active_item(context)
+        try:
+            rigging.skin_to_body(item.render_meshes(coll)[0], coll.atelier.body_type)
+        except rigging.RigError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class ATELIER_OT_rig_mannequin(_ItemOperator, bpy.types.Operator):
+    """Add the R15 armature and skin weights to this item's reference mannequin"""
+
+    bl_idname = "atelier.rig_mannequin"
+    bl_label = "Rig Mannequin"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        from . import rigging
+
+        body = active_item(context).atelier.body_type
+        ref = bpy.data.collections.get(mannequin.reference_collection_name(body))
+        if ref is None:
+            ref, _ = mannequin.import_mannequin(context, body, want_reference=True)
+        try:
+            rigging.build_rig(context, body, ref)
+        except (rigging.RigError, mannequin.MannequinError) as e:
+            ref["atelier_rig_error"] = str(e)[:300]
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        if "atelier_rig_error" in ref:
+            del ref["atelier_rig_error"]
         return {"FINISHED"}
 
 
@@ -315,6 +372,8 @@ classes = (
     ATELIER_OT_new_item,
     ATELIER_OT_add_mannequin,
     ATELIER_OT_assign_mesh,
+    ATELIER_OT_skin_to_body,
+    ATELIER_OT_rig_mannequin,
     ATELIER_OT_add_cages,
     ATELIER_OT_place_marker,
     ATELIER_OT_check,

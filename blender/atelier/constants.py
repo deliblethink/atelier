@@ -16,6 +16,9 @@ MANNEQUINS = {
         "url": _REFERENCE_BASE + "RthroMannequin_With-Cages.fbx",
         "filename": "RthroMannequin_With-Cages.fbx",
         "studio_body_type": "Rthro",
+        # Roblox publishes no rigged Rthro Normal mannequin. Its rig is fitted from the
+        # Rthro Slender rig below, part by part, and labeled as transferred in the UI.
+        "rig_fit": "transferred",
     },
     "RTHRO_SLENDER": {
         "label": "Rthro Slender",
@@ -23,8 +26,21 @@ MANNEQUINS = {
         "url": _REFERENCE_BASE + "RthroSlenderMannequin_With-Cages.fbx",
         "filename": "RthroSlenderMannequin_With-Cages.fbx",
         "studio_body_type": "RthroSlender",
+        # Roxie's body is the Rthro Slender mannequin mesh (same vertex count and order
+        # for every part but the head), so her Roblox-authored weights apply directly.
+        "rig_fit": "same_mesh",
     },
 }
+
+# Roblox's rigged reference character used as the source of the R15 armature and
+# skin weights. Listed on https://create.roblox.com/docs/avatar/resources.
+RIG_SOURCE = {
+    "label": "Roxie (Roblox reference character)",
+    "url": _REFERENCE_BASE + "Roxie-HigherFidelity.zip",
+    "filename": "Roxie-HigherFidelity.zip",
+    "member": "Roxie/Roxie.fbx",
+}
+RIG_OBJECT_PREFIX = "Atelier Rig"
 
 # R15 body parts as named in the mannequin files (``<Part>_Geo``).
 BODY_PARTS = (
@@ -44,6 +60,30 @@ BODY_PARTS = (
     "RightLowerLeg",
     "RightFoot",
 )
+
+# The standard R15 skeleton (bone names Studio expects on bodies and layered clothing).
+R15_BONES = ("Root", "HumanoidRootNode") + BODY_PARTS
+R15_PARENTS = {
+    "Root": None,
+    "HumanoidRootNode": "Root",
+    "LowerTorso": "HumanoidRootNode",
+    "UpperTorso": "LowerTorso",
+    "Head": "UpperTorso",
+    "LeftUpperArm": "UpperTorso",
+    "LeftLowerArm": "LeftUpperArm",
+    "LeftHand": "LeftLowerArm",
+    "RightUpperArm": "UpperTorso",
+    "RightLowerArm": "RightUpperArm",
+    "RightHand": "RightLowerArm",
+    "LeftUpperLeg": "LowerTorso",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftFoot": "LeftLowerLeg",
+    "RightUpperLeg": "LowerTorso",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightFoot": "RightLowerLeg",
+}
+# Roblox allows at most 4 bone influences per vertex on skinned meshes.
+MAX_BONE_INFLUENCES = 4
 
 BODY_GEO_SUFFIX = "_Geo"
 INNER_CAGE_SUFFIX = "_InnerCage"
