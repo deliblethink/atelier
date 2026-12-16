@@ -150,6 +150,14 @@ try:
     log("assign2", bpy.ops.atelier.assign_mesh())
     log("export2", bpy.ops.atelier.export())
     out["crown_fbx"] = fbx_summary(crown.atelier.last_export)
+    # a rigid item switched to layered can get cages afterwards
+    crown.atelier.kind = "LAYERED"
+    bpy.context.scene.atelier.active_item = crown
+    log("add_cages", bpy.ops.atelier.add_cages("EXEC_DEFAULT"))
+    out["crown_after_cages"] = sorted((o.name, o.get("atelier_role")) for o in crown.objects)
+    log("reset_cages", bpy.ops.atelier.add_cages("EXEC_DEFAULT"))
+    out["crown_after_reset"] = sorted(o.name for o in crown.objects)
+    out["hoodie_inner_hidden"] = item.cage(bpy.data.collections["Hoodie"], "inner").hide_viewport
     # second layered item on Rthro reuses the reference
     log("again", bpy.ops.atelier.new_item("EXEC_DEFAULT", name="Pants", kind="LAYERED", layered_type="Pants", body_type="RTHRO"))
     out["pants"] = [o.name for o in bpy.data.collections["Pants"].objects]

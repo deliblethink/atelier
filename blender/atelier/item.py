@@ -74,13 +74,29 @@ def create_item(context, name: str, kind: str, body_type: str, accessory_type: s
         context, body_type, want_reference=True, cage_target=coll if kind == "LAYERED" else None
     )
     if cages:
-        cages["inner"].name = name + INNER_CAGE_SUFFIX
-        cages["outer"].name = name + OUTER_CAGE_SUFFIX
-        cages["inner"].hide_set(True)  # the inner cage should match the body; usually left alone
+        _name_cages(coll, cages)
 
     place_marker(coll, ref_coll)
     context.scene.atelier.active_item = coll
     return coll
+
+
+def _name_cages(coll, cages) -> None:
+    cages["inner"].name = coll.name + INNER_CAGE_SUFFIX
+    cages["outer"].name = coll.name + OUTER_CAGE_SUFFIX
+    cages["inner"].hide_viewport = True  # the inner cage should match the body; usually left alone
+
+
+def add_cages(context, coll) -> None:
+    """Add Roblox's template clothing cages to an item that has none (or is missing one)."""
+    for which in ("inner", "outer"):
+        old = cage(coll, which)
+        if old is not None:
+            bpy.data.objects.remove(old, do_unlink=True)
+    _, cages = mannequin.import_mannequin(context, coll.atelier.body_type, want_reference=False, cage_target=coll)
+    if len(cages) != 2:
+        raise mannequin.MannequinError("The mannequin file had no clothing cages.")
+    _name_cages(coll, cages)
 
 
 def _marker_mesh(name: str):
