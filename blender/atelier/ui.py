@@ -1,6 +1,6 @@
 import bpy
 
-from . import item, runtime, validate
+from . import item, mannequin, runtime, validate
 from .operators import active_item
 
 
@@ -49,6 +49,7 @@ class ATELIER_PT_parts(bpy.types.Panel):
         renders = item.render_meshes(coll)
         layout.label(text=f"Mesh: {renders[0].name if len(renders) == 1 else (len(renders) or 'none')}", icon="MESH_DATA")
         layout.operator("atelier.assign_mesh", icon="EYEDROPPER")
+        _draw_rig(layout, coll, renders)
         if coll.atelier.kind == "LAYERED":
             missing = False
             for which in ("inner", "outer"):
@@ -68,6 +69,33 @@ class ATELIER_PT_parts(bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("atelier.place_marker", icon="PIVOT_CURSOR")
         row.operator("atelier.toggle_reference", icon="HIDE_OFF", text="")
+
+
+def _draw_rig(layout, coll, renders) -> None:
+    from . import rigging
+
+    rig = rigging.rig_for_body(coll.atelier.body_type)
+    box = layout.box()
+    if rig is None:
+        box.label(text="Mannequin rig: none", icon="ERROR")
+        ref = bpy.data.collections.get(mannequin.reference_collection_name(coll.atelier.body_type))
+        if ref is not None and ref.get("atelier_rig_error"):
+            box.label(text=str(ref["atelier_rig_error"])[:90])
+        box.operator("atelier.rig_mannequin", icon="ARMATURE_DATA")
+        return
+    if rig.get(rigging.RIG_FIT_PROP) == "same_mesh":
+        box.label(text="Rig: Roblox weights (Roxie, same mesh)", icon="ARMATURE_DATA")
+    else:
+        box.label(text="Rig: fitted from Rthro Slender", icon="ARMATURE_DATA")
+        box.label(text="Not Roblox-authored for this body.", icon="INFO")
+    if coll.atelier.kind != "LAYERED":
+        return
+    skinned = len(renders) == 1 and any(m.type == "ARMATURE" and m.object == rig for m in renders[0].modifiers)
+    box.operator(
+        "atelier.skin_to_body",
+        icon="MOD_ARMATURE" if skinned else "ADD",
+        text="Re-skin to Mannequin" if skinned else "Skin to Mannequin",
+    )
 
 
 class ATELIER_PT_export(bpy.types.Panel):

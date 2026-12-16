@@ -44,7 +44,7 @@ FBX with **File > Import 3D**, then builds from the selection.
 | `AvatarPartScaleType` (`ProportionsNormal` / `ProportionsSlender`) | current, set by the fitting tool / Importer Rig Scale | added under the Handle for rigid items |
 | Handle `Material = Plastic`, `Transparency = 0` | Marketplace requirement | set by the plugin |
 | FBX **Apply Scalings: FBX Unit Scale** | current recommendation | used |
-| Rigging layered clothing in Blender | optional; automatic skinning transfer is supported | `WrapLayer.AutoSkin = EnabledOverride` |
+| Rigging layered clothing in Blender | optional; automatic skinning transfer is supported. If skinned: R15 bone names, max 4 influences, Armature parent > bones + mesh, cages outside it | skinned to the mannequin rig by default (see below); `WrapLayer.AutoSkin = EnabledOverride` stays as the fallback |
 
 Sources: rigid and layered accessory specifications and export pages on
 create.roblox.com/docs, and the Blender guide's "Adjust scale (FBX)".
@@ -65,6 +65,24 @@ Neither file has an armature or attachment points. The two files also use differ
 transforms (100x / 0.01x scales, different rotations), so kept meshes have their world
 transform baked into the mesh data. Attachment positions are estimated from the body part
 bounds (`geometry.attachment_position`); the final fit happens in Studio.
+
+## Mannequin rig and skin weights
+
+None of the Rthro mannequin files (plain or with cages) has an armature or vertex groups.
+Roblox's rigged characters on the Resources page were checked (December 2026):
+
+| Source | Body | Matches | Atelier |
+|---|---|---|---|
+| `Roxie-HigherFidelity.zip` → `Roxie.fbx` | Rthro Slender mesh | 14 of 15 parts have the Rthro Slender mannequin's exact vertex count and order (positions within ~0.02 studs; the upper torso is sculpted differently, the head is a dynamic head) | weights copied by vertex index; head by closest surface. Shown as *Roblox weights* |
+| `Mannequin-HigherFidelity.zip` | a different, taller body (~6.9 studs) | no Rthro mannequin | not used |
+| — | Rthro Normal | Roblox publishes no rigged Rthro Normal mannequin | Roxie's rig fitted part by part (bounding boxes) and weights transferred by closest surface. Shown as *fitted from Rthro Slender, not Roblox-authored* |
+
+Roxie's extra bones (Spine, Chest, clavicles, fingers, toes, ~90 face bones) are folded into the
+17 R15 bones, 4 influences max (`rig.clean_weights`). The rig is built into
+`Atelier Reference: <body>` as `Atelier Rig: <body>`; a failure leaves the body unrigged and stores
+the reason as `atelier_rig_error`. *Use Selected as Mesh* on a layered item copies the body's
+weights onto the item (closest surface, barycentric) and parents it to the rig with an Armature
+modifier; the export then includes the armature.
 
 The files are downloaded at runtime from `prod.docsiteassets.roblox.com` and cached in the
 extension's user folder; they're not redistributed in this repo.
