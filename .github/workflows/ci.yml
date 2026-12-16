@@ -30,7 +30,7 @@ jobs:
         working-directory: studio
     steps:
       - uses: actions/checkout@v4
-      - name: Install tools (versions match studio/rokit.toml)
+      - name: Install tools (versions match rokit.toml)
         run: |
           mkdir -p "$HOME/bin" && cd "$HOME/bin"
           curl -sSfL -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.4.4/rojo-7.4.4-linux-x86_64.zip

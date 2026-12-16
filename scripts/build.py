@@ -30,12 +30,22 @@ def build_addon() -> str:
 
 
 def build_plugin() -> str | None:
+    """Build the Studio plugin. Failure is a warning: the add-on zip is the main output."""
     rojo = shutil.which("rojo")
     if not rojo:
-        print("rojo not found; skipping the Studio plugin", file=sys.stderr)
+        print("warning: rojo not found; skipping the Studio plugin (run `rokit install`)", file=sys.stderr)
         return None
     out = os.path.join(DIST, "Atelier.rbxm")
-    subprocess.run([rojo, "build", os.path.join(ROOT, "studio", "default.project.json"), "-o", out], check=True)
+    project = os.path.join(ROOT, "studio", "default.project.json")
+    # Run from the repo root so a Rokit/Aftman shim finds the pinned version in rokit.toml.
+    result = subprocess.run([rojo, "build", project, "-o", out], cwd=ROOT)
+    if result.returncode != 0:
+        print(
+            "warning: the Studio plugin build failed; the Blender add-on zip above is still fine.\n"
+            "         If rojo is a Rokit or Aftman shim, run `rokit install` in the repo root first.",
+            file=sys.stderr,
+        )
+        return None
     return out
 
 
