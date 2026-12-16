@@ -34,6 +34,21 @@ Bridge  http://127.0.0.1:34880 ◄──poll── Atelier plugin
 Without an upload ("Send to Studio (No Upload)") the plugin waits for you to import the
 FBX with **File > Import 3D**, then builds from the selection.
 
+## Roblox conventions checked against the docs (2026-12)
+
+| Convention | Status | Atelier |
+|---|---|---|
+| `<Name>_InnerCage` / `<Name>_OuterCage` cage names | current, required for layered | used |
+| `_Att` meshes become Attachments on import | current **only for meshes with cage data** (layered accessories, bodies). Not supported for rigid accessories | marker exported as `<Name>_AtelierMarker`; the plugin creates the Attachment for both kinds |
+| Attachment names per accessory type | current (tops: `BodyFrontAttachment`, bottoms: `WaistCenterAttachment`; shoes aren't listed) | used; shoes default to the foot attachments |
+| `AvatarPartScaleType` (`ProportionsNormal` / `ProportionsSlender`) | current, set by the fitting tool / Importer Rig Scale | added under the Handle for rigid items |
+| Handle `Material = Plastic`, `Transparency = 0` | Marketplace requirement | set by the plugin |
+| FBX **Apply Scalings: FBX Unit Scale** | current recommendation | used |
+| Rigging layered clothing in Blender | optional; automatic skinning transfer is supported | `WrapLayer.AutoSkin = EnabledOverride` |
+
+Sources: rigid and layered accessory specifications and export pages on
+create.roblox.com/docs, and the Blender guide's "Adjust scale (FBX)".
+
 ## What gets kept from the mannequin files
 
 Roblox only publishes the Rthro mannequins as FBX
@@ -68,9 +83,10 @@ extension's user folder; they're not redistributed in this repo.
 
 ## Units and axes
 
-The mannequins import at 1 Blender unit = 1 stud. Atelier exports FBX with scale 1.0,
-`-Z` forward / `Y` up (Roblox reference add-on's axes); re-importing an Atelier export
-reproduces the same size as Roblox's own file. The attachment position travels inside the
+The mannequins import at 1 Blender unit = 1 stud. Atelier exports FBX the way Roblox's
+accessory export guides say: **Apply Scalings: FBX Unit Scale**, scale 1.0, `-Z` forward /
+`Y` up (Blender's defaults), no leaf bones, textures embedded. That writes the same unit
+scale (100) and vertex values as Roblox's own mannequin FBX, and re-imports at the same size. The attachment position travels inside the
 FBX as a small `<Name>_AtelierMarker` mesh parented to the render mesh (shown as `<Name>_Att`
 in Blender). It is deliberately not named `_Att`: Studio doesn't import attachments from
 external tools for rigid accessories, so the marker always arrives as a MeshPart and the

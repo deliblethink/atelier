@@ -25,6 +25,7 @@
       "maxItems": 3,
       "description": "Fallback attachment position relative to the render mesh, studs, Roblox axes. Used only when the <Name>_AtelierMarker mesh is missing from the import."
     },
+    "partScaleType": { "type": ["string", "null"], "description": "Rigid only: AvatarPartScaleType value (ProportionsNormal or ProportionsSlender) added under the Handle" },
     "wrapOrder": { "type": "integer", "description": "WrapLayer.Order" },
     "autoSkin": { "type": "string", "description": "Enum.WrapLayerAutoSkin item name" },
     "createdAt": { "type": "number", "description": "Unix time" },

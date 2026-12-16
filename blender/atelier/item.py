@@ -238,8 +238,11 @@ def export_item(context, coll, prefs) -> str:
             filepath=path,
             use_selection=True,
             object_types={"MESH", "ARMATURE", "EMPTY"},
+            # Roblox's recommended setting: "Apply Scalings: FBX Unit Scale" imports into
+            # Studio (and back into Blender) at the same scale.
             global_scale=prefs.export_scale,
             apply_unit_scale=True,
+            apply_scale_options="FBX_SCALE_UNITS",
             axis_forward="-Z",
             axis_up="Y",
             use_mesh_modifiers=True,
@@ -274,7 +277,7 @@ def build_job(coll, fbx_path: str | None) -> Job:
     if mk is not None and renders:
         d = mk.matrix_world.translation - renders[0].matrix_world.translation
         offset = [round(v, 4) for v in blender_to_roblox_vector((d.x, d.y, d.z))]
-    from .constants import MANNEQUINS
+    from .constants import AVATAR_PART_SCALE_TYPE, MANNEQUINS
 
     return Job(
         name=coll.name,
@@ -288,4 +291,5 @@ def build_job(coll, fbx_path: str | None) -> Job:
         inner_cage=coll.name + INNER_CAGE_SUFFIX if s.kind == "LAYERED" else None,
         outer_cage=coll.name + OUTER_CAGE_SUFFIX if s.kind == "LAYERED" else None,
         attachment_offset=offset,
+        part_scale_type=AVATAR_PART_SCALE_TYPE.get(s.body_type) if s.kind == "RIGID" else None,
     )

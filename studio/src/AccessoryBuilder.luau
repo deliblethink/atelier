@@ -115,6 +115,9 @@ local function stripHandle(handle: MeshPart)
 		end
 	end
 	handle.Name = "Handle"
+	-- Marketplace requirements (layered + rigid specifications): Plastic, opaque.
+	handle.Material = Enum.Material.Plastic
+	handle.Transparency = 0
 	handle.Anchored = false
 	handle.CanCollide = false
 	handle.CanTouch = false
@@ -162,6 +165,15 @@ function AccessoryBuilder.build(job: Job, source: Instance): (BuildResult?, stri
 		table.insert(warnings, "No attachment position available; attachment placed at the mesh origin.")
 	end
 	attachment.Parent = handle
+
+	-- Body scale the rigid accessory was made for, as the Accessory Fitting Tool and the
+	-- Importer's Rig Scale option record it.
+	if job.kind == "rigid" and job.partScaleType then
+		local scaleType = Instance.new("StringValue")
+		scaleType.Name = "AvatarPartScaleType"
+		scaleType.Value = job.partScaleType
+		scaleType.Parent = handle
+	end
 
 	if job.kind == "layered" then
 		local wrap = handle:FindFirstChildOfClass("WrapLayer")
