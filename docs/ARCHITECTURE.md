@@ -18,7 +18,7 @@ Blender                                         Roblox Studio
 New Item (Layered / Rigid, Rthro / Slender)
   └ downloads Roblox mannequin FBX, keeps
     reference body + clothing cages, adds an
-    <Attachment>_Att marker
+    attachment marker
 Model / fit mesh, edit outer cage
 Check → Export FBX
 Upload (Open Cloud, Model)  ──asset id──┐
@@ -70,9 +70,11 @@ extension's user folder; they're not redistributed in this repo.
 
 The mannequins import at 1 Blender unit = 1 stud. Atelier exports FBX with scale 1.0,
 `-Z` forward / `Y` up (Roblox reference add-on's axes); re-importing an Atelier export
-reproduces the same size as Roblox's own file. The attachment position normally travels
-inside the FBX as an `<Name>_Att` marker parented to the render mesh, so the plugin needs
-no axis conversion. `geometry.blender_to_roblox_vector` is the single place for the
+reproduces the same size as Roblox's own file. The attachment position travels inside the
+FBX as a small `<Name>_AtelierMarker` mesh parented to the render mesh (shown as `<Name>_Att`
+in Blender). It is deliberately not named `_Att`: Studio doesn't import attachments from
+external tools for rigid accessories, so the marker always arrives as a MeshPart and the
+plugin creates the Attachment at its position. The plugin needs no axis conversion. `geometry.blender_to_roblox_vector` is the single place for the
 fallback conversion.
 
 ## Credits

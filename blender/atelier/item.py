@@ -19,7 +19,7 @@ from .constants import (
     ROLE_PROP,
     ROLE_RENDER,
 )
-from .geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector
+from .geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector, export_marker_name
 from .handoff import Job
 
 _NAME_RE = re.compile(r"[^A-Za-z0-9_]")
@@ -227,8 +227,10 @@ def export_item(context, coll, prefs) -> str:
             o.hide_select = False
             o.select_set(True)
         if mk is not None:
-            # Parent the marker under the render mesh so the importer nests it there.
-            mk_parent = (mk.parent, mk.matrix_world.copy())
+            # Parent the marker under the render mesh so the importer nests it there, and
+            # give it a name Studio imports as a plain MeshPart for every accessory kind.
+            mk_parent = (mk.parent, mk.matrix_world.copy(), mk.name)
+            mk.name = export_marker_name(s.attachment)
             mk.parent = render
             mk.matrix_parent_inverse = render.matrix_world.inverted()
         view_layer.objects.active = render
@@ -252,6 +254,7 @@ def export_item(context, coll, prefs) -> str:
         if mk is not None and mk_parent is not None:
             mk.parent = mk_parent[0]
             mk.matrix_world = mk_parent[1]
+            mk.name = mk_parent[2]
         for o, hidden, hide_sel, hide_vp in restore:
             o.hide_viewport = hide_vp
             o.hide_set(hidden)

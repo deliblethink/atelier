@@ -3,8 +3,8 @@
 Blender: Z-up, the mannequins face -Y, so the character's left is +X.
 Roblox:  Y-up, characters face -Z, so the character's left is -X.
 
-Attachment placement normally travels *inside* the FBX as an ``<Name>_Att`` marker
-mesh, which Studio's importer turns into an Attachment, so no conversion is needed.
+Attachment placement normally travels *inside* the FBX as a ``<Name>_AtelierMarker``
+mesh; the Studio plugin creates the Attachment at its position, so no conversion is needed.
 :func:`blender_to_roblox_vector` is only used for the fallback offset written into
 the handoff job; keep every axis conversion in this module so it can be corrected in
 one place after checking in Studio.
@@ -30,6 +30,17 @@ def attachment_marker_name(attachment: str) -> str:
     """``HatAttachment`` -> ``Hat_Att`` (the naming Roblox's templates use)."""
     base = attachment[: -len("Attachment")] if attachment.endswith("Attachment") else attachment
     return base + "_Att"
+
+
+def export_marker_name(attachment: str) -> str:
+    """Name the marker carries inside the FBX: ``HatAttachment`` -> ``Hat_AtelierMarker``.
+
+    Deliberately not ``_Att``: Studio only turns ``_Att`` meshes into Attachments for some
+    asset types and doesn't import them for rigid accessories, so a plain mesh name makes
+    the marker arrive as a small MeshPart every time and the plugin reads its position.
+    """
+    base = attachment[: -len("Attachment")] if attachment.endswith("Attachment") else attachment
+    return base + "_AtelierMarker"
 
 
 def center(b: Bounds) -> Vec3:

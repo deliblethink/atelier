@@ -1,7 +1,7 @@
 import pytest
 
 from atelier.constants import ATTACHMENTS, BODY_PARTS, LAYERED_TYPES, RIGID_TYPES
-from atelier.geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector
+from atelier.geometry import attachment_marker_name, attachment_position, blender_to_roblox_vector, export_marker_name
 
 
 def fake_bounds():
@@ -52,3 +52,8 @@ def test_axis_conversion_is_a_rotation():
 def test_marker_name():
     assert attachment_marker_name("HatAttachment") == "Hat_Att"
     assert attachment_marker_name("BodyFrontAttachment") == "BodyFront_Att"
+
+
+def test_export_marker_name_avoids_att_suffix():
+    assert export_marker_name("HatAttachment") == "Hat_AtelierMarker"
+    assert not export_marker_name("BodyFrontAttachment").endswith("_Att")

@@ -35,17 +35,19 @@ local function findByName(root: Instance, name: string?, className: string?): In
 	return nil
 end
 
--- "BodyFrontAttachment" -> "BodyFront_Att" (Roblox template naming used by the add-on)
-local function markerName(attachment: string): string
-	return (string.gsub(attachment, "Attachment$", "")) .. "_Att"
+-- Names the Blender add-on's attachment marker can arrive with:
+-- "BodyFront_AtelierMarker" (current exports; always imported as a small MeshPart, since
+-- Studio doesn't import attachments from external tools for rigid accessories),
+-- "BodyFront_Att" (older exports), or the attachment name itself.
+local function markerNames(attachment: string): { [string]: boolean }
+	local base = string.gsub(attachment, "Attachment$", "")
+	return { [base .. "_AtelierMarker"] = true, [base .. "_Att"] = true, [attachment] = true }
 end
 
--- The marker exported by Blender may arrive as an Attachment (importer converts
--- "_Att" meshes) or still as a small MeshPart.
 local function findMarker(root: Instance, job: Job): Instance?
-	local short = markerName(job.attachment)
+	local names = markerNames(job.attachment)
 	for _, d in root:GetDescendants() do
-		if (d:IsA("Attachment") or d:IsA("BasePart")) and (d.Name == short or d.Name == job.attachment) then
+		if (d:IsA("Attachment") or d:IsA("BasePart")) and names[d.Name] then
 			return d
 		end
 	end
