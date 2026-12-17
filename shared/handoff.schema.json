@@ -12,7 +12,7 @@
     "kind": { "enum": ["layered", "rigid"] },
     "accessoryType": { "type": "string", "description": "Enum.AccessoryType item name, e.g. Jacket, Hat" },
     "attachment": { "type": "string", "description": "Attachment name, e.g. BodyFrontAttachment" },
-    "bodyType": { "enum": ["Rthro", "RthroSlender"], "description": "Mannequin proportions used in Blender" },
+    "bodyType": { "enum": ["Rthro", "RthroSlender", "Classic"], "description": "Mannequin proportions used in Blender" },
     "assetId": { "type": ["integer", "null"], "description": "Uploaded Model asset id; null means import fbxPath by hand" },
     "fbxPath": { "type": ["string", "null"], "description": "Absolute path of the exported FBX on the Blender machine" },
     "renderMesh": { "type": ["string", "null"], "description": "Name of the render MeshPart in the import" },
@@ -25,7 +25,7 @@
       "maxItems": 3,
       "description": "Fallback attachment position relative to the render mesh, studs, Roblox axes. Used only when the <Name>_AtelierMarker mesh is missing from the import."
     },
-    "partScaleType": { "type": ["string", "null"], "description": "Rigid only: AvatarPartScaleType value (ProportionsNormal or ProportionsSlender) added under the Handle" },
+    "partScaleType": { "type": ["string", "null"], "description": "Rigid only: AvatarPartScaleType value (ProportionsNormal, ProportionsSlender or Classic) added under the Handle" },
     "wrapOrder": { "type": "integer", "description": "WrapLayer.Order" },
     "autoSkin": { "type": "string", "description": "Enum.WrapLayerAutoSkin item name" },
     "createdAt": { "type": "number", "description": "Unix time" },

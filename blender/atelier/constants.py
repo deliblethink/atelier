@@ -30,6 +30,15 @@ MANNEQUINS = {
         # for every part but the head), so her Roblox-authored weights apply directly.
         "rig_fit": "same_mesh",
     },
+    "CLASSIC": {
+        "label": "Classic",
+        "description": "Classic proportions (about 4.75 studs tall)",
+        "url": _REFERENCE_BASE + "ClassicMannequin_With-Cages.fbx",
+        "filename": "ClassicMannequin_With-Cages.fbx",
+        "studio_body_type": "Classic",
+        # No rigged Classic mannequin is published either; fitted like Rthro Normal.
+        "rig_fit": "transferred",
+    },
 }
 
 # Roblox's rigged reference character used as the source of the R15 armature and
@@ -147,7 +156,7 @@ MAX_TRIANGLES_LAYERED = 4000
 MAX_TRIANGLES_RIGID = 4000
 
 # AvatarPartScaleType values the Accessory Fitting Tool / Importer set for each body scale.
-AVATAR_PART_SCALE_TYPE = {"RTHRO": "ProportionsNormal", "RTHRO_SLENDER": "ProportionsSlender"}
+AVATAR_PART_SCALE_TYPE = {"RTHRO": "ProportionsNormal", "RTHRO_SLENDER": "ProportionsSlender", "CLASSIC": "Classic"}
 
 
 # ---------------------------------------------------------------------------

@@ -32,7 +32,7 @@ class Job:
     # Rigid only: attachment position relative to the render mesh origin, in studs,
     # Roblox axes. ``None`` lets the plugin keep the mesh's imported pivot.
     attachment_offset: list[float] | None = None
-    # AvatarPartScaleType for rigid accessories: ProportionsNormal / ProportionsSlender.
+    # AvatarPartScaleType for rigid accessories: ProportionsNormal / ProportionsSlender / Classic.
     part_scale_type: str | None = None
     wrap_order: int = 1
     auto_skin: str = "EnabledOverride"

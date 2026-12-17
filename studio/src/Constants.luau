@@ -10,10 +10,11 @@ Constants.API_PREFIX = "/atelier/v1"
 Constants.POLL_SECONDS = 2
 Constants.OUTPUT_FOLDER = "Atelier"
 
--- Rthro proportions for the preview mannequin (HumanoidDescription scales).
+-- Body proportions for the preview mannequin (HumanoidDescription scales).
 Constants.BODY_TYPES = {
 	Rthro = { BodyTypeScale = 1, ProportionScale = 0 },
 	RthroSlender = { BodyTypeScale = 1, ProportionScale = 1 },
+	Classic = { BodyTypeScale = 0, ProportionScale = 0 },
 }
 
 -- Settings keys (plugin:GetSetting / SetSetting)

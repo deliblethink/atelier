@@ -61,7 +61,11 @@ Roblox only publishes the Rthro mannequins as FBX
 | `Cages for body creation` → 15 `<Part>_OuterCage` | making custom bodies | removed |
 | empties, `|Scene` actions, lambert materials | importer leftovers | removed |
 
-Neither file has an armature or attachment points. The two files also use different parent
+`ClassicMannequin_With-Cages.fbx` has the same layout, except that its clothing cages are named
+plain `_InnerCage` / `_OuterCage` and have 1362 vertices (the Rthro template has 1358); both
+counts pass the cage check. Classic rigid items get `AvatarPartScaleType = Classic`.
+
+None of these files has an armature or attachment points. The two files also use different parent
 transforms (100x / 0.01x scales, different rotations), so kept meshes have their world
 transform baked into the mesh data. Attachment positions are estimated from the body part
 bounds (`geometry.attachment_position`); the final fit happens in Studio.
@@ -76,6 +80,7 @@ Roblox's rigged characters on the Resources page were checked (December 2026):
 | `Roxie-HigherFidelity.zip` → `Roxie.fbx` | Rthro Slender mesh | 14 of 15 parts have the Rthro Slender mannequin's exact vertex count and order (positions within ~0.02 studs; the upper torso is sculpted differently, the head is a dynamic head) | weights copied by vertex index; head by closest surface. Shown as *Roblox weights* |
 | `Mannequin-HigherFidelity.zip` | a different, taller body (~6.9 studs) | no Rthro mannequin | not used |
 | — | Rthro Normal | Roblox publishes no rigged Rthro Normal mannequin | Roxie's rig fitted part by part (bounding boxes) and weights transferred by closest surface. Shown as *fitted from Rthro Slender, not Roblox-authored* |
+| — | Classic | `ClassicMannequin_With-Cages.fbx` has no armature or weights either | fitted the same way as Rthro Normal |
 
 Roxie's extra bones (Spine, Chest, clavicles, fingers, toes, ~90 face bones) are folded into the
 17 R15 bones, 4 influences max (`rig.clean_weights`). The rig is built into
