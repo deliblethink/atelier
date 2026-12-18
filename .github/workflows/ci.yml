@@ -1,12 +1,19 @@
 name: CI
 
+# Every job runs scripts/check.sh, the same script you run locally.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  blender-addon:
+  python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,20 +21,14 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pytest ruff
-      - run: ruff check blender tests scripts
-      - run: ruff format --check blender tests scripts
-      - run: pytest -q
-      - run: python scripts/build.py
+      - run: scripts/check.sh python
       - uses: actions/upload-artifact@v4
         with:
           name: atelier-blender
           path: dist/atelier-blender-*.zip
 
-  studio-plugin:
+  studio:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: studio
     steps:
       - uses: actions/checkout@v4
       - name: Install tools (versions match rokit.toml)
@@ -39,10 +40,63 @@ jobs:
           for z in *.zip; do unzip -oq "$z"; done
           chmod +x rojo stylua selene
           echo "$HOME/bin" >> "$GITHUB_PATH"
-      - run: stylua --check src
-      - run: selene generate-roblox-std && selene src
-      - run: rojo build default.project.json -o Atelier.rbxm
+      - run: scripts/check.sh studio
       - uses: actions/upload-artifact@v4
         with:
           name: atelier-studio-plugin
-          path: studio/Atelier.rbxm
+          path: dist/Atelier.rbxm
+
+  blender:
+    name: blender (${{ matrix.blender }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version the add-on supports (blender_manifest.toml) and the newest LTS.
+        blender: ["4.2", "5.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Find the latest ${{ matrix.blender }} patch release
+        id: version
+        run: |
+          series="${{ matrix.blender }}"
+          file=$(curl -sSfL "https://download.blender.org/release/Blender${series}/" \
+            | grep -oE "blender-${series//./\\.}\.[0-9]+-linux-x64\.tar\.xz" | sort -uV | tail -1)
+          [ -n "$file" ] || { echo "no Linux build found for Blender ${series}"; exit 1; }
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "url=https://download.blender.org/release/Blender${series}/$file" >> "$GITHUB_OUTPUT"
+      - name: Cache Blender
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: ${{ steps.version.outputs.file }}
+      - name: Download Blender
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blender
+          curl -sSfL "${{ steps.version.outputs.url }}" | tar -xJ -C ~/blender --strip-components=1
+      - name: Install Blender's system libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+      # Roblox's mannequins and the rigged reference character, downloaded by the add-on on first use.
+      - name: Cache Roblox reference files
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/atelier/mannequins
+            /tmp/atelier/rig
+          key: roblox-reference-${{ hashFiles('blender/atelier/constants.py') }}
+      - run: BLENDER="$HOME/blender/blender" scripts/check.sh blender
+      - name: Upload smoke test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-smoke-${{ matrix.blender }}
+          path: |
+            .devtest/check/*.json
+            .devtest/check/exports/
+          if-no-files-found: ignore

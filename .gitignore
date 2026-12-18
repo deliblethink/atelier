@@ -8,3 +8,4 @@ dist/
 *.rbxmx
 sourcemap.json
 .devtest/
+studio/roblox.yml

@@ -47,7 +47,14 @@ Re-uploading an item adds a new version to the same asset ID.
 
 ```
 pip install pytest ruff
-pytest -q
-ruff check blender tests scripts
-python scripts/build.py
+scripts/check.sh            # what CI runs on every pull request
 ```
+
+`scripts/check.sh` runs ruff, pytest and the build, then the Studio checks (stylua, selene,
+rojo) if Rokit's tools are installed, then the smoke tests inside real Blender if it finds
+Blender (on PATH, or set `BLENDER=/path/to/blender`). Name a target to run just that part:
+`scripts/check.sh python`, `studio` or `blender`. On Windows, run it from Git Bash.
+
+The Blender smoke tests download Roblox's mannequins on first run and write what they find
+to `.devtest/check/*.json`; `tests/blender_expect.py` then checks those results. CI runs them
+on Blender 4.2 (the oldest supported) and the newest LTS.
